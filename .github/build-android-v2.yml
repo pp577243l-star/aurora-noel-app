@@ -1,0 +1,56 @@
+name: Aurora Noel Android Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract source
+        run: unzip -q aurora-noel-android-prep.zip -d appsrc
+
+      - name: Install dependencies
+        working-directory: appsrc/aurora-noel-main
+        run: |
+          npm install --no-audit --no-fund
+          npm install @capacitor/android@^7.4.3 --no-audit --no-fund
+
+      - name: Build web application
+        working-directory: appsrc/aurora-noel-main
+        run: npm run build
+
+      - name: Create Android project
+        working-directory: appsrc/aurora-noel-main
+        run: npx cap add android
+
+      - name: Sync Android
+        working-directory: appsrc/aurora-noel-main
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: appsrc/aurora-noel-main/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aurora-Noel-APK
+          path: appsrc/aurora-noel-main/android/app/build/outputs/apk/debug/app-debug.apk
